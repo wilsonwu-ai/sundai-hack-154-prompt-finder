@@ -1,0 +1,177 @@
+/* dubbs.css
+
+   What this file is for: the shared look of every Sundai Hack 154 page, taken from the
+   Dubbs brand guide (version 1.4). Every page links this file first, then its own
+   stylesheet. It holds four layers:
+     1. the one typeface, Libre Franklin, Regular 400 and Bold 700, served from this site;
+     2. the colour and font tokens (--d-...), which new CSS should use;
+     3. the older token names (--w-...) that the page stylesheets were first written
+        against, each pointed at the Dubbs palette so nothing on a page stays blue;
+     4. a small base for every page, plus the opt-in article layout (body class "w-article").
+
+   The rules behind the tokens:
+     - Every background is white. There is no dark mode on purpose.
+     - Navy is for titles, key figures, thin rules and small controls such as buttons.
+       It is never a page, panel or card background.
+     - Body text is black. Labels, captions and sources are gray.
+     - Hairline rules are navy at 20 percent, which is #CED3D8 on white.
+     - No green, orange, copper, gold, gradients or shaded cards: use spacing and rules.
+       A status such as "accepted" or "rejected" is shown with words and symbols, not colour. */
+
+/* ---- 1. Typeface ---- */
+
+/* The two real weights. font-display: swap shows text at once in a fallback face and
+   swaps in Libre Franklin as soon as it arrives. */
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("../fonts/libre-franklin/libre-franklin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("../fonts/libre-franklin/libre-franklin-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---- 2. Dubbs tokens ---- */
+
+:root {
+  /* Tells the browser the page is light only, so form controls and scrollbars stay light
+     even when the computer is in dark mode. */
+  color-scheme: light;
+
+  --d-white: #FFFFFF;   /* every background */
+  --d-navy: #08243A;    /* titles, key figures, thin rules, small controls (15.9:1 on white) */
+  --d-black: #000000;   /* body copy (21:1 on white) */
+  --d-gray: #4D4D4D;    /* labels, captions, sources, footers (8.4:1 on white) */
+  --d-rule: #CED3D8;    /* hairline rules only, never text (1.5:1 on white) */
+
+  /* One family for text, controls and SVG text. The fallbacks only cover the moment
+     before the font file arrives; they are not brand substitutes. */
+  --d-font: "Libre Franklin", system-ui, sans-serif;
+
+  /* Code, hashes and raw proof bytes only, where every character must line up. */
+  --d-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- 3. Older token names, now pointed at the Dubbs palette ----
+     The page stylesheets were written against these names. Mapping them here turns every
+     page white and navy at once; page CSS can move to the --d- names over time. */
+  --w-font: var(--d-font);
+  --w-mono: var(--d-mono);
+  --w-navy: var(--d-navy);
+  --w-navy-fill: var(--d-navy);     /* small controls only: buttons and tags */
+  --w-ink: var(--d-black);
+  --w-paper: var(--d-white);
+  --w-surface: var(--d-white);
+  --w-line: var(--d-rule);
+  --w-line-strong: var(--d-gray);   /* control borders and chart axes (3:1 or more) */
+  --w-muted: var(--d-gray);
+  --w-accent: var(--d-navy);        /* the one accent is navy */
+  --w-accent-2: var(--d-navy);
+  --w-positive: var(--d-navy);      /* status colours collapse to navy and black */
+  --w-negative: var(--d-black);
+  --w-caution: var(--d-black);
+  --w-navy-tint: var(--d-white);    /* no shaded cards: every tint is white */
+  --w-accent-tint: var(--d-white);
+  --w-negative-tint: var(--d-white);
+  --w-positive-tint: var(--d-white);
+  --w-caution-tint: var(--d-white);
+  --w-d1: var(--d-navy);            /* diagram and chart series */
+  --w-d2: var(--d-black);
+  --w-d3: var(--d-gray);
+  --w-d4: var(--d-navy);
+  --w-d5: var(--d-gray);
+  --w-d6: var(--d-black);
+  --w-d0: var(--d-gray);            /* de-emphasis, still 3:1 or more on white */
+  --w-keel-navy: var(--d-navy);
+  --w-keel-copper: var(--d-navy);
+}
+
+/* ---- 4. Base for every page ---- */
+
+/* Only real weights: never let the browser fake a bold or an italic. */
+html {
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--d-white);
+  color: var(--d-black);
+  font-family: var(--d-font);
+}
+
+/* Links inside running text: navy with a thin navy underline. Links that carry their own
+   class, and links inside a <nav>, keep the styling of their component. The :where() adds
+   no specificity, so component rules still win. */
+:where(p, li, td, dd, figcaption, blockquote) a:not([class]):where(:not(nav a)) {
+  color: var(--d-navy);
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .22em;
+}
+:where(p, li, td, dd, figcaption, blockquote) a:not([class]):where(:not(nav a)):hover {
+  text-decoration-thickness: .16em;
+}
+
+/* Figures line up on the baseline. Libre Franklin's digits are proportional, so columns
+   of numbers are right-aligned instead of relying on tabular digits. */
+table, output, .num { font-variant-numeric: lining-nums; }
+
+/* Keyboard focus: a navy ring that is easy to see on white. */
+:focus-visible { outline: 2px solid var(--d-navy); outline-offset: 2px; }
+::selection { background: rgba(8, 36, 58, .16); }
+
+/* ---- Opt-in article layout: <body class="w-article"> ---- */
+
+body.w-article { margin: 0; font: 400 18px/1.65 var(--d-font); text-rendering: optimizeLegibility; }
+.w-article main, .w-article article { max-width: 66ch; margin: 0 auto; padding: 56px 20px 96px; }
+
+/* Small uppercase label above the title. */
+.w-article .kicker { font: 700 13px/1.3 var(--d-font); letter-spacing: .08em; text-transform: uppercase; color: var(--d-gray); }
+
+.w-article h1 { font: 700 48px/1.08 var(--d-font); letter-spacing: -.02em; color: var(--d-navy); margin: .25em 0 .35em; }
+.w-article .standfirst { font: 400 22px/1.45 var(--d-font); letter-spacing: -.005em; color: var(--d-black); }
+.w-article .byline { font-size: 15px; line-height: 1.5; color: var(--d-gray); }
+
+/* Each section opens with a hairline rule and white space rather than a coloured band. */
+.w-article h2 { font: 700 30px/1.2 var(--d-font); letter-spacing: -.02em; color: var(--d-navy); margin: 2.2em 0 .6em; padding-top: .8em; border-top: 1px solid var(--d-rule); }
+.w-article h3 { font: 700 20px/1.3 var(--d-font); letter-spacing: -.01em; color: var(--d-navy); margin: 1.8em 0 .4em; }
+
+.w-article small, .w-article .sources { font-size: 15px; line-height: 1.5; color: var(--d-gray); }
+.w-article figcaption, .w-article .caption { font: 400 13px/1.45 var(--d-font); letter-spacing: .01em; color: var(--d-gray); }
+.w-article a { color: var(--d-navy); }
+
+.w-article code, .w-article pre, .w-article kbd { font-family: var(--d-mono); font-size: 15px; }
+.w-article :not(pre) > code { border: 1px solid var(--d-rule); padding: .05em .3em; border-radius: 2px; }
+.w-article pre { background: var(--d-white); border: 1px solid var(--d-rule); border-radius: 0; padding: 14px 16px; overflow: auto; line-height: 1.55; }
+
+/* Answer and note boxes: white, with a thin navy rule on the left instead of a fill. */
+.w-article .short-answer { border-left: 2px solid var(--d-navy); padding: 4px 0 4px 18px; }
+.w-article .callout { border: 1px solid var(--d-rule); border-left: 2px solid var(--d-navy); padding: 14px 18px; }
+.w-article .callout.caution, .w-article .callout.catch { border-left-color: var(--d-black); }
+.w-article blockquote { margin: 1.6em 0; padding: .2em 0 .2em 1.1em; border-left: 2px solid var(--d-navy); font-size: 1.1em; color: var(--d-navy); }
+
+/* Tables: navy rules top and bottom, hairlines between rows, gray uppercase headers. */
+.w-article table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--d-navy); border-bottom: 1px solid var(--d-navy); font-size: 15px; }
+.w-article th { font: 700 13px/1.3 var(--d-font); letter-spacing: .08em; text-transform: uppercase; color: var(--d-gray); text-align: left; border-bottom: 1px solid var(--d-gray); padding: 8px 10px; }
+.w-article td { border-bottom: 1px solid var(--d-rule); padding: 8px 10px; }
+.w-article :is(td, th).num { text-align: right; }
+
+@media (max-width: 640px) {
+  body.w-article { font-size: 17px; }
+  .w-article h1 { font-size: 32px; }
+  .w-article h2 { font-size: 24px; }
+  .w-article h3 { font-size: 18px; }
+  .w-article .standfirst { font-size: 18px; }
+  .w-article .kicker { font-size: 12px; }
+  .w-article small, .w-article .byline, .w-article .sources { font-size: 14px; }
+  .w-article code, .w-article pre { font-size: 14px; }
+}

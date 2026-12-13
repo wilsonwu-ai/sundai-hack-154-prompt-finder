@@ -1,9 +1,9 @@
 /* app.css: layout and component styles for Hidden Prompt Finder.
-   Colors and fonts come from the brand variables in wilson.css. This file is loaded
-   after wilson.css and only adds layout. No inline styles are used on the page
+   Colors and fonts come from the Dubbs brand variables in dubbs.css (white background,
+   navy titles, Libre Franklin). This file is loaded after dubbs.css and only adds layout. No inline styles are used on the page
    (the page CSP forbids them), so every look is a class here. */
 
-/* The panes need more room than the 66ch reading column from wilson.css. */
+/* The panes need more room than the 66ch reading column from dubbs.css. */
 .w-article main.wide { max-width: 1120px; }
 .prose { max-width: 66ch; }
 .w-article h3 { margin-top: 1.4em; }
@@ -12,32 +12,35 @@
 .button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
 .btn {
   min-height: 44px; padding: 10px 16px; box-sizing: border-box;
-  font: 500 16px/1.2 var(--w-font); color: var(--w-ink);
-  background: var(--w-surface); border: 1px solid var(--w-line-strong); border-radius: 6px;
+  font: 400 16px/1.2 var(--d-font); color: var(--d-black);
+  background: var(--d-white); border: 1px solid var(--d-gray); border-radius: 2px;
   cursor: pointer;
 }
 .btn:hover { border-color: var(--w-navy); }
 .btn[aria-pressed="true"] { background: var(--w-navy); color: var(--w-paper); border-color: var(--w-navy); }
 .btn-primary { background: var(--w-accent); color: var(--w-paper); border-color: var(--w-accent); font-weight: 700; }
-.btn-primary:hover { filter: brightness(.92); }
+/* Hover on the main button: an underline, so the navy stays the brand navy. */
+.btn-primary:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 .paste-area { margin-top: 20px; }
-.paste-area label { display: block; font-weight: 500; margin-bottom: 6px; }
+.paste-area label { display: block; font-weight: 700; margin-bottom: 6px; }
 .paste-area textarea {
   display: block; width: 100%; box-sizing: border-box; min-height: 120px; padding: 10px 12px;
   font: 14px/1.5 var(--w-mono); color: var(--w-ink); background: var(--w-surface);
-  border: 1px solid var(--w-line-strong); border-radius: 6px; resize: vertical;
+  border: 1px solid var(--d-gray); border-radius: 2px; resize: vertical;
 }
 .paste-note { color: var(--w-muted); font-size: 15px; }
 
-/* The verdict box above the panes. The headline is a word, so color is only a second cue. */
+/* The verdict box above the panes: white, with a hairline frame and a rule on the left.
+   The headline is a sentence, so the state never depends on colour. A thicker black rule
+   marks a page that hides something; a thin navy rule marks a clean page. */
 .verdict {
   margin: 16px 0 24px; padding: 14px 18px;
-  background: var(--w-navy-tint); border-left: 6px solid var(--w-navy); border-radius: 0 6px 6px 0;
+  background: var(--d-white); border: 1px solid var(--d-rule); border-left: 2px solid var(--d-navy); border-radius: 0;
 }
-.verdict-instructions { background: var(--w-negative-tint); border-left-color: var(--w-negative); }
-.verdict-hidden { background: var(--w-caution-tint); border-left-color: var(--w-caution); }
-.verdict-none { background: var(--w-navy-tint); border-left-color: var(--w-navy); }
+.verdict-instructions { border-left: 4px solid var(--d-black); }
+.verdict-hidden { border-left: 4px solid var(--d-black); }
+.verdict-none { border-left: 2px solid var(--d-navy); }
 .verdict p { margin: 0; }
 .verdict-headline { font: 700 24px/1.25 var(--w-font); color: var(--w-ink); }
 .verdict-advice { margin-top: 4px; }
@@ -51,7 +54,7 @@
 .pane h3 { margin-top: 0; }
 #view {
   display: block; width: 100%; height: 460px; box-sizing: border-box;
-  border: 1px solid var(--w-line-strong); background: #ffffff;
+  border: 1px solid var(--d-gray); background: var(--d-white);
 }
 .pane-text {
   height: 460px; box-sizing: border-box; overflow: auto; padding: 12px 14px;
@@ -63,27 +66,29 @@
 .reveal-label input { width: 20px; height: 20px; }
 .legend { font-size: 14px; color: var(--w-muted); margin: 8px 0 0; }
 
-/* Marked segments in the right pane. */
+/* Marked segments in the right pane. These are text highlights, like a selection, so they
+   use a light navy wash (navy at 8 and 16 percent) instead of a coloured fill. Hidden text
+   also gets a dotted underline and instruction-like text is bold, so both read in grayscale. */
 mark.seg-hidden {
-  background: var(--w-caution-tint); color: inherit;
-  text-decoration: underline dotted var(--w-caution); text-decoration-thickness: 2px; text-underline-offset: .2em;
+  background: rgba(8, 36, 58, .08); color: inherit;
+  text-decoration: underline dotted var(--d-navy); text-decoration-thickness: 2px; text-underline-offset: .2em;
 }
-mark.seg-instruction { background: var(--w-negative-tint); color: inherit; font-weight: 700; }
+mark.seg-instruction { background: rgba(8, 36, 58, .16); color: inherit; font-weight: 700; }
 mark.seg-source { background: transparent; color: var(--w-muted); font-style: italic; text-decoration: none; }
 
 /* The findings list. */
 .findings { list-style: none; margin: 0; padding: 0; }
 .finding {
   margin: 0 0 12px; padding: 10px 14px;
-  background: var(--w-surface); border: 1px solid var(--w-line); border-left: 4px solid var(--w-caution);
-  border-radius: 0 6px 6px 0;
+  background: var(--d-white); border: 1px solid var(--d-rule); border-left: 4px solid var(--d-black);
+  border-radius: 0;
 }
 .finding-instruction { border-left-color: var(--w-negative); }
-.finding-empty { border-left-color: var(--w-navy); }
+.finding-empty { border-left: 2px solid var(--d-navy); }
 .finding p { margin: 4px 0; }
 .finding-head { font-size: 16px; }
 .finding-where { color: var(--w-muted); }
-.finding-flag { color: var(--w-negative); font-weight: 700; font-size: 16px; }
+.finding-flag { color: var(--d-black); font-weight: 700; font-size: 16px; }
 .finding-reasons { color: var(--w-muted); font-size: 15px; }
 .finding-text {
   font: 14px/1.5 var(--w-mono); padding: 8px 10px; background: var(--w-paper);

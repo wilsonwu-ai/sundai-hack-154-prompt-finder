@@ -6,7 +6,7 @@ Live demo: https://wilsonwu-ai.github.io/sundai-hack-154-prompt-finder/
 
 It uses fixed rules only. There is no AI model, no classifier, no network call and no dependency.
 
-Built at [Sundai Hack 154](https://www.sundai.club/events/boston/ai-security-privacy-hack-154), solo so far; anyone is welcome to join. Open an issue or a pull request. Also from this hack: [Over18 Proof](https://wilsonwu-ai.github.io/sundai-hack-154/), a zero-knowledge age check.
+Built at [Sundai Hack 154](https://www.sundai.club/events/boston/ai-security-privacy-hack-154), solo so far; anyone is welcome to join. Open an issue or a pull request. Also from this hack: [Over18 Proof](https://wilsonwu-ai.github.io/sundai-hack-154/over18.html), a zero-knowledge age check, and [Case Count Proof](https://wilsonwu-ai.github.io/sundai-hack-154/caselog/), which lets a surgeon prove case numbers to a new hospital without sending patient records.
 
 ## How it works
 
@@ -69,4 +69,4 @@ Built for Sundai Hack 154 (AI, Security and Privacy) at MIT, 2026-12-13. Event p
 
 The idea of hiding text in tag characters, white-on-white text and similar tricks comes from public security write-ups about indirect prompt injection. This project does not copy code from any of them, and it does not replace the guardrails, filters and scanners that AI products and security teams use.
 
-License: MIT.
+License: MIT. The Libre Franklin font files in `docs/fonts/libre-franklin/` are under the SIL Open Font License 1.1 (see `OFL.txt` in that folder).
