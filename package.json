@@ -1,0 +1,12 @@
+{
+  "name": "hidden-prompt-finder",
+  "version": "1.0.0",
+  "description": "Shows what an AI agent would read on a page that a person cannot see. Rules only, runs in the browser.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "serve": "python3 -m http.server 8155 --bind 127.0.0.1 --directory docs"
+  }
+}

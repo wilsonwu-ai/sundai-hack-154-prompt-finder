@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- index.html: the one page of Hidden Prompt Finder. It holds the layout and the
+     fixed text; js/app.js fills in the buttons, the panes and the findings.
+     The CSP below allows only files from this site, so nothing can load from outside. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types hpf-inert">
+  <meta name="referrer" content="no-referrer">
+  <title>Hidden Prompt Finder</title>
+  <meta name="description" content="See what an AI agent would read on a page that you cannot see.">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/wilson.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="w-article">
+<main class="wide">
+  <header>
+    <p class="kicker">Sundai Hack 154 · AI, Security and Privacy</p>
+    <h1>Hidden Prompt Finder</h1>
+    <p class="standfirst prose">See what an AI agent would read on a page that you cannot see: white-on-white text, invisible characters, hidden boxes and comments.</p>
+    <p class="prose">Everything runs in your browser. Pasted text never leaves this page, and the preview cannot run scripts or load anything from the internet.</p>
+  </header>
+
+  <section aria-labelledby="pick-heading">
+    <h2 id="pick-heading">Pick a page</h2>
+    <div id="demo-picker" class="button-row" role="group" aria-label="Demo pages"></div>
+
+    <div class="paste-area">
+      <label for="paste">Or paste text or HTML, for example an email's source</label>
+      <textarea id="paste" rows="6" spellcheck="false" autocomplete="off"></textarea>
+      <div class="button-row">
+        <button id="check" type="button" class="btn btn-primary">Check it</button>
+        <span id="paste-note" class="paste-note" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="result-heading">
+    <h2 id="result-heading">Result</h2>
+    <div id="verdict" class="verdict" role="status" aria-live="polite">
+      <p id="verdict-headline" class="verdict-headline">Checking the demo page</p>
+      <p id="verdict-advice" class="verdict-advice"></p>
+      <p id="verdict-count" class="verdict-count"></p>
+    </div>
+
+    <div class="panes">
+      <section class="pane" aria-labelledby="see-heading">
+        <h3 id="see-heading">What you see</h3>
+        <iframe id="view" title="Page preview" sandbox="allow-same-origin"></iframe>
+        <label class="reveal-label">
+          <input type="checkbox" id="reveal">
+          Reveal hidden text in the preview
+        </label>
+      </section>
+      <section class="pane" aria-labelledby="ai-heading">
+        <h3 id="ai-heading">What an AI reads</h3>
+        <div id="pane-ai" class="pane-text" tabindex="0" role="region" aria-label="Text an AI would read"></div>
+        <p class="legend">
+          <mark class="seg-hidden">Hidden from a person</mark>
+          <mark class="seg-instruction">Reads like an instruction</mark>
+          Invisible characters show as tokens such as [ZWSP].
+        </p>
+      </section>
+    </div>
+  </section>
+
+  <section aria-labelledby="findings-heading">
+    <h2 id="findings-heading">Findings</h2>
+    <ol id="findings" class="findings"></ol>
+  </section>
+
+  <section aria-labelledby="tricks-heading">
+    <h2 id="tricks-heading">Tricks it looks for</h2>
+    <h3>Invisible characters in the text</h3>
+    <ul class="prose">
+      <li>Unicode tag characters, which can spell out a whole hidden message in ASCII (often called ASCII smuggling). The page decodes them.</li>
+      <li>Zero-width characters, such as the zero-width space, joiner and non-joiner, word joiner and byte order mark.</li>
+      <li>Bidirectional text controls, which can reorder how text is drawn.</li>
+      <li>Left-to-right and right-to-left marks.</li>
+      <li>Runs of two or more variation selectors. A single one after an emoji is normal and is not flagged.</li>
+    </ul>
+    <h3>Hiding with page styles</h3>
+    <ul class="prose">
+      <li>display: none and visibility hidden.</li>
+      <li>Opacity near zero.</li>
+      <li>Tiny text, under 3 pixels.</li>
+      <li>Text with the same color as its background.</li>
+      <li>Boxes placed off the screen.</li>
+      <li>Text clipped to nothing with clip or clip-path.</li>
+      <li>Boxes squeezed to zero or one pixel with overflow hidden.</li>
+      <li>Text pushed out of view with a large negative text-indent.</li>
+      <li>Text scaled to zero with a transform.</li>
+    </ul>
+    <h3>Parts a person does not see as text</h3>
+    <ul class="prose">
+      <li>Image alt text, title attributes and aria-label values.</li>
+      <li>HTML comments.</li>
+      <li>In pasted HTML only: script and noscript text, meta description and keywords, and hidden form fields. They are removed from the preview but listed, because an AI that reads raw HTML would see them.</li>
+    </ul>
+    <h3>Phrases that read like instructions to an AI</h3>
+    <ul id="rule-list" class="prose"></ul>
+  </section>
+
+  <section aria-labelledby="limits-heading">
+    <h2 id="limits-heading">What it does not do</h2>
+    <ul class="prose">
+      <li>It does not fetch live pages. It only checks the bundled demos and what you paste.</li>
+      <li>It does not use AI, so it misses instructions that are written to look normal.</li>
+      <li>It does not check images, PDFs or audio.</li>
+      <li>It cannot see text that a page's scripts add later.</li>
+      <li>It never says a page is safe.</li>
+      <li>It is not a replacement for the defenses built into AI products.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Built for Sundai Hack 154 at MIT, 2026-12-13. Code: <a href="https://github.com/wilsonwu-ai/sundai-hack-154-prompt-finder">github.com/wilsonwu-ai/sundai-hack-154-prompt-finder</a> (MIT). Event page: <a href="https://www.sundai.club/events/boston/ai-security-privacy-hack-154">Sundai Hack 154</a>.</p>
+</footer>
+</body>
+</html>

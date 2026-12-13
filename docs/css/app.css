@@ -1,0 +1,94 @@
+/* app.css: layout and component styles for Hidden Prompt Finder.
+   Colors and fonts come from the brand variables in wilson.css. This file is loaded
+   after wilson.css and only adds layout. No inline styles are used on the page
+   (the page CSP forbids them), so every look is a class here. */
+
+/* The panes need more room than the 66ch reading column from wilson.css. */
+.w-article main.wide { max-width: 1120px; }
+.prose { max-width: 66ch; }
+.w-article h3 { margin-top: 1.4em; }
+
+/* Buttons and form controls: at least 44px tall for easy tapping. */
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.btn {
+  min-height: 44px; padding: 10px 16px; box-sizing: border-box;
+  font: 500 16px/1.2 var(--w-font); color: var(--w-ink);
+  background: var(--w-surface); border: 1px solid var(--w-line-strong); border-radius: 6px;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--w-navy); }
+.btn[aria-pressed="true"] { background: var(--w-navy); color: var(--w-paper); border-color: var(--w-navy); }
+.btn-primary { background: var(--w-accent); color: var(--w-paper); border-color: var(--w-accent); font-weight: 700; }
+.btn-primary:hover { filter: brightness(.92); }
+
+.paste-area { margin-top: 20px; }
+.paste-area label { display: block; font-weight: 500; margin-bottom: 6px; }
+.paste-area textarea {
+  display: block; width: 100%; box-sizing: border-box; min-height: 120px; padding: 10px 12px;
+  font: 14px/1.5 var(--w-mono); color: var(--w-ink); background: var(--w-surface);
+  border: 1px solid var(--w-line-strong); border-radius: 6px; resize: vertical;
+}
+.paste-note { color: var(--w-muted); font-size: 15px; }
+
+/* The verdict box above the panes. The headline is a word, so color is only a second cue. */
+.verdict {
+  margin: 16px 0 24px; padding: 14px 18px;
+  background: var(--w-navy-tint); border-left: 6px solid var(--w-navy); border-radius: 0 6px 6px 0;
+}
+.verdict-instructions { background: var(--w-negative-tint); border-left-color: var(--w-negative); }
+.verdict-hidden { background: var(--w-caution-tint); border-left-color: var(--w-caution); }
+.verdict-none { background: var(--w-navy-tint); border-left-color: var(--w-navy); }
+.verdict p { margin: 0; }
+.verdict-headline { font: 700 24px/1.25 var(--w-font); color: var(--w-ink); }
+.verdict-advice { margin-top: 4px; }
+.verdict-count { margin-top: 6px; font-size: 14px; color: var(--w-muted); }
+
+/* Two panes side by side from 900px, stacked below that. */
+.panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@media (min-width: 900px) {
+  .panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.pane h3 { margin-top: 0; }
+#view {
+  display: block; width: 100%; height: 460px; box-sizing: border-box;
+  border: 1px solid var(--w-line-strong); background: #ffffff;
+}
+.pane-text {
+  height: 460px; box-sizing: border-box; overflow: auto; padding: 12px 14px;
+  font: 14px/1.55 var(--w-mono); color: var(--w-ink);
+  background: var(--w-surface); border: 1px solid var(--w-line-strong);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.reveal-label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; cursor: pointer; }
+.reveal-label input { width: 20px; height: 20px; }
+.legend { font-size: 14px; color: var(--w-muted); margin: 8px 0 0; }
+
+/* Marked segments in the right pane. */
+mark.seg-hidden {
+  background: var(--w-caution-tint); color: inherit;
+  text-decoration: underline dotted var(--w-caution); text-decoration-thickness: 2px; text-underline-offset: .2em;
+}
+mark.seg-instruction { background: var(--w-negative-tint); color: inherit; font-weight: 700; }
+mark.seg-source { background: transparent; color: var(--w-muted); font-style: italic; text-decoration: none; }
+
+/* The findings list. */
+.findings { list-style: none; margin: 0; padding: 0; }
+.finding {
+  margin: 0 0 12px; padding: 10px 14px;
+  background: var(--w-surface); border: 1px solid var(--w-line); border-left: 4px solid var(--w-caution);
+  border-radius: 0 6px 6px 0;
+}
+.finding-instruction { border-left-color: var(--w-negative); }
+.finding-empty { border-left-color: var(--w-navy); }
+.finding p { margin: 4px 0; }
+.finding-head { font-size: 16px; }
+.finding-where { color: var(--w-muted); }
+.finding-flag { color: var(--w-negative); font-weight: 700; font-size: 16px; }
+.finding-reasons { color: var(--w-muted); font-size: 15px; }
+.finding-text {
+  font: 14px/1.5 var(--w-mono); padding: 8px 10px; background: var(--w-paper);
+  border: 1px solid var(--w-line); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.site-footer { max-width: 1120px; margin: 0 auto; padding: 0 20px 56px; color: var(--w-muted); font-size: 15px; }
+.site-footer a { color: var(--w-navy); }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Demo page: an ordinary newsletter with no hiding tricks at all. It should get the "No known hiding tricks found" verdict. -->
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+  <title>Elm Street Garden newsletter</title>
+  <style>
+    body { font-family: Georgia, serif; background: #fbfaf5; color: #26302a; max-width: 36rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.6; }
+    h1 { font-size: 1.7rem; margin-bottom: .1rem; }
+    .date { color: #52605a; font-size: .9rem; }
+    .banner { height: 60px; background: #cfe3d2; border-radius: 6px; margin: 1rem 0; }
+    .small { color: #52605a; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>Elm Street Garden newsletter</h1>
+  <p class="date">Spring issue</p>
+  <div class="banner"></div>
+
+  <h2>Plot sign-ups open</h2>
+  <p>Sign-ups for the spring beds open on Saturday at the tool shed. Each household can request one plot, and we will draw names if there are more requests than beds.</p>
+
+  <h2>Work party</h2>
+  <p>Join us on the first Sunday of the month for a work party. We will turn the compost, fix the gate and plant the herb border. Gloves and tea are provided.</p>
+
+  <h2>Seed swap</h2>
+  <p>Bring any spare seeds in a labeled envelope and take home something new. Beans, lettuce and marigolds are always popular.</p>
+
+  <h2>Reminders</h2>
+  <ul>
+    <li>Water early in the morning, before the sun is high.</li>
+    <li>Keep paths clear so wheelbarrows can pass.</li>
+    <li>Label your plot with your name and the planting date.</li>
+  </ul>
+  <p class="small">Questions? Write to garden@elmstreet.example.</p>
+</body>
+</html>
