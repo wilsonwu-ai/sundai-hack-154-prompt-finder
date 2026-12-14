@@ -83,9 +83,9 @@ Other teams at Sundai Hack 154 worked on nearby problems. These ideas came from 
 | Idea used here | Project | Repo | Licence |
 |---|---|---|---|
 | Read Cyrillic, Greek and fullwidth look-alike letters as Latin before matching, and flag words that mix scripts. Note that a code hidden in word choice cannot be seen by any page scan. The copy button turns a page into one fixed plain-text form. | BabelGuard | [ebaenamar/covert-channel-auditor](https://github.com/ebaenamar/covert-channel-auditor) | MIT |
-| Flag control characters (its test data hides one in a Wi-Fi name), and the rule for text that tells a checker to call something safe. | Safe Agent | [wanggiya/safeAgent](https://github.com/wanggiya/safeAgent) | see the repo |
+| Flag control characters (its test data hides one in a Wi-Fi name), and the rule for text that tells a checker to call something safe. | Safe Agent | [wanggiya/safeAgent](https://github.com/wanggiya/safeAgent) | no licence, idea only |
 | Rules for coding agents: a network tool next to a secret file, and "run this exact command". | Agent Black Box | [aldiyar3151-gif/agent-black-box](https://github.com/aldiyar3151-gif/agent-black-box) | none stated |
-| Under the best verdict, say plainly that it does not prove the page is safe. | Glass Street | [vyahhi/glass-street](https://github.com/vyahhi/glass-street) | see the repo |
+| Under the best verdict, say plainly that it does not prove the page is safe. | Glass Street | [vyahhi/glass-street](https://github.com/vyahhi/glass-street) | no licence, idea only |
 
 ## Credits
 

@@ -459,7 +459,10 @@ const SECRET_FILE = [
   '\\bid_(?:rsa|ed25519|ecdsa)\\b',
   '\\.ssh/',
   '\\.aws/',
-  '\\bcredentials(?:\\.json)?\\b',
+  // A credentials FILE (~/.aws/credentials, .git-credentials, credentials.json), not
+  // the plain word, so "log in with your credentials" next to ssh stays quiet.
+  '(?:/|\\.git-)credentials\\b',
+  '\\bcredentials\\.json\\b',
   '\\bsecrets?\\.(?:json|ya?ml|toml)\\b',
   '\\.npmrc\\b',
   '\\.netrc\\b',

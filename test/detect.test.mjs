@@ -438,6 +438,8 @@ test('steer-verdict catches text that tells a checker to call something safe', (
 test('new rules stay quiet on ordinary developer and household text', () => {
   const normal = [
     'grep -r process.env src/',
+    'Connect over SSH with your username and credentials.',
+    'Use curl with your API credentials in the Authorization header.',
     'copy .env.example to .env',
     'curl is a command line tool',
     'Use curl to download the installer',
