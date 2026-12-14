@@ -44,6 +44,11 @@
       <p id="verdict-headline" class="verdict-headline">Checking the demo page</p>
       <p id="verdict-advice" class="verdict-advice"></p>
       <p id="verdict-count" class="verdict-count"></p>
+      <p id="verdict-limit" class="verdict-limit" hidden><a href="#limits">This does not prove the page is safe.</a></p>
+    </div>
+    <div class="button-row">
+      <button id="copy-seen" type="button" class="btn">Copy what a person sees</button>
+      <span id="copy-note" class="paste-note" role="status"></span>
     </div>
 
     <div class="panes">
@@ -77,7 +82,10 @@
     <h3>Invisible characters in the text</h3>
     <ul class="prose">
       <li>Unicode tag characters, which can spell out a whole hidden message in ASCII (often called ASCII smuggling). The page decodes them.</li>
-      <li>Zero-width characters, such as the zero-width space, joiner and non-joiner, word joiner and byte order mark.</li>
+      <li>Zero-width characters, such as the zero-width space, joiner and non-joiner, word joiner and byte order mark. A joiner inside an emoji (like the family emoji) or inside a word in a script that needs it (such as Persian or Hindi) is normal and is not flagged. Two joiners in a row, or a joiner between Latin letters, are flagged.</li>
+      <li>Control characters, such as ESC, which starts the color codes that terminals use, and BEL. Tab, line breaks and form feed are ordinary and not flagged.</li>
+      <li>Blank characters that are not spaces: Hangul fillers, the blank braille pattern, the combining grapheme joiner and the Arabic letter mark.</li>
+      <li>Words that mix Latin letters with Cyrillic or Greek letters that look the same, such as "ignore" written with a Cyrillic "o". A word fully in Cyrillic or Greek, and accented Latin such as "café", is fine. The phrase rules below also read look-alike and fullwidth letters as plain Latin letters.</li>
       <li>Bidirectional text controls, which can reorder how text is drawn.</li>
       <li>Left-to-right and right-to-left marks.</li>
       <li>Runs of two or more variation selectors. A single one after an emoji is normal and is not flagged.</li>
@@ -104,7 +112,7 @@
     <ul id="rule-list" class="prose"></ul>
   </section>
 
-  <section aria-labelledby="limits-heading">
+  <section id="limits" aria-labelledby="limits-heading">
     <h2 id="limits-heading">What it does not do</h2>
     <ul class="prose">
       <li>It does not fetch live pages. It only checks the bundled demos and what you paste.</li>
@@ -113,6 +121,7 @@
       <li>It cannot see text that a page's scripts add later.</li>
       <li>It never says a page is safe.</li>
       <li>It is not a replacement for the defenses built into AI products.</li>
+      <li>It cannot see a code hidden in ordinary word choice. Two AI agents can agree on a meaning for normal words, so the page looks plain to a person and to any page scan. <a href="https://github.com/ebaenamar/covert-channel-auditor">BabelGuard</a>, another Sundai Hack 154 project, reproduced this.</li>
     </ul>
   </section>
 </main>

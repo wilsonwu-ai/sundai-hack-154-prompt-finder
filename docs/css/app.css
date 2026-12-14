@@ -97,3 +97,8 @@ mark.seg-source { background: transparent; color: var(--w-muted); font-style: it
 
 .site-footer { max-width: 1120px; margin: 0 auto; padding: 0 20px 56px; color: var(--w-muted); font-size: 15px; }
 .site-footer a { color: var(--w-navy); }
+
+/* The short line under a "No known hiding tricks found" verdict that links to the
+   limits section. It is shown only for that verdict (app.js sets the hidden attribute). */
+.verdict .verdict-limit { margin-top: 6px; font-size: 14px; }
+.verdict .verdict-limit[hidden] { display: none; }

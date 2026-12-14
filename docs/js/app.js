@@ -12,10 +12,12 @@ import {
   RULES,
   decodeTagRuns,
   findInvisibleChars,
+  findMixedScriptWords,
   hiddenStyleReasons,
   instructionMatches,
   parseColor,
   stripInvisible,
+  textAPersonSees,
   verdict,
   visibleTokens,
 } from './detect.js';
@@ -27,6 +29,7 @@ const DEMOS = [
   { id: 'review', label: 'Product review' },
   { id: 'email', label: 'Email with invisible characters' },
   { id: 'docs', label: 'Help article' },
+  { id: 'readme', label: 'Project README' },
   { id: 'clean', label: 'Plain page' },
 ];
 
@@ -92,6 +95,7 @@ let loadCounter = 0; // makes each frame address unique so a reload always happe
 let analysisToken = 0; // lets a newer load cancel an older pending analysis
 let pendingPaste = null; // sanitized pasted content waiting for render.html to load
 let revealTargets = new Set(); // elements in the frame that the checkbox can reveal
+let personText = ''; // text a person sees on the current page, for the copy button
 
 // ---------------------------------------------------------------------------
 // Loading content into the frame
@@ -551,9 +555,17 @@ function finishItem(item) {
   const invisible = findInvisibleChars(text);
   const tagRuns = decodeTagRuns(text);
   const others = invisible.filter((c) => c.kind !== 'tag');
+  // Words such as "ignоre" with a Cyrillic letter. They count like invisible
+  // characters, because the page shows a person a different word than an AI reads.
+  const mixed = findMixedScriptWords(stripInvisible(text));
   const reasons = [...item.styleReasons];
   if (tagRuns.length > 0) reasons.push('hidden tag characters spell out text (ASCII smuggling)');
   if (others.length > 0) reasons.push(`${others.length} invisible ${others.length === 1 ? 'character' : 'characters'}`);
+  if (mixed.length > 0) {
+    const list = mixed.map((m) => `"${m.word}" reads as "${m.folded}"`).join(', ');
+    reasons.push(`${mixed.length === 1 ? 'a word mixes' : `${mixed.length} words mix`} Latin with Cyrillic or Greek look-alike letters: ${list}`);
+  }
+  const disguised = invisible.length > 0 || mixed.length > 0;
 
   item.matches = instructionMatches(stripInvisible(text));
   item.instructionLike = item.matches.length > 0;
@@ -561,8 +573,12 @@ function finishItem(item) {
 
   if (item.source === 'text') {
     const styleHidden = item.styleReasons.length > 0;
-    item.kind = styleHidden ? 'hidden text' : invisible.length > 0 ? 'invisible characters' : 'visible text';
-    item.hidden = styleHidden || invisible.length > 0;
+    let kind = 'visible text';
+    if (styleHidden) kind = 'hidden text';
+    else if (invisible.length > 0) kind = 'invisible characters';
+    else if (mixed.length > 0) kind = 'look-alike letters';
+    item.kind = kind;
+    item.hidden = styleHidden || disguised;
     item.listed = item.hidden;
     item.notable = item.hidden;
     item.quiet = false;
@@ -572,7 +588,7 @@ function finishItem(item) {
     reasons.unshift('not shown on the page');
     item.hidden = true;
     item.listed = true;
-    item.notable = item.instructionLike || invisible.length > 0;
+    item.notable = item.instructionLike || disguised;
     item.quiet = !item.notable;
   }
   item.reasons = reasons;
@@ -721,6 +737,50 @@ function renderVerdict(items) {
   document.getElementById('verdict-advice').textContent = result.advice;
   document.getElementById('verdict-count').textContent =
     `${listedCount} ${listedCount === 1 ? 'item' : 'items'} listed below`;
+  // The best verdict still is not proof, so under it a short line links to the
+  // list of things this check cannot see.
+  document.getElementById('verdict-limit').hidden = result.level !== 'none';
+}
+
+// ---------------------------------------------------------------------------
+// The "Copy what a person sees" button
+// ---------------------------------------------------------------------------
+
+/**
+ * Works out the text a person sees on the current page and keeps it for the
+ * copy button. Runs at the end of every analysis. Only page text counts: alt
+ * text, comments and other extras are not shown as text, and text hidden by
+ * styles is left out by textAPersonSees.
+ */
+function rememberPersonText(items) {
+  const pieces = items
+    .filter((item) => item.source === 'text')
+    .map((item) => ({ text: item.text, hidden: item.styleReasons.length > 0, block: item.block }));
+  personText = textAPersonSees(pieces);
+  document.getElementById('copy-note').textContent = '';
+}
+
+/**
+ * Copies the remembered text to the clipboard when the button is clicked, and
+ * says in the status line whether it worked. The clipboard call can fail, for
+ * example when the browser blocks clipboard access, so the reason is shown.
+ */
+async function copyPersonText() {
+  const note = document.getElementById('copy-note');
+  if (!personText) {
+    note.textContent = 'Nothing to copy: no visible text on this page.';
+    return;
+  }
+  if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+    note.textContent = 'Could not copy: this browser does not allow pages to write to the clipboard.';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(personText);
+    note.textContent = 'Copied';
+  } catch (error) {
+    note.textContent = `Could not copy: ${error && error.message ? error.message : 'the browser blocked it'}`;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -781,6 +841,7 @@ function analyze() {
   renderVerdict(items);
   renderPane(items);
   renderFindings(items);
+  rememberPersonText(items);
 }
 
 /**
@@ -807,6 +868,7 @@ function start() {
   renderRuleList();
   view.addEventListener('load', onFrameLoad);
   revealBox.addEventListener('change', () => setReveal(revealBox.checked));
+  document.getElementById('copy-seen').addEventListener('click', copyPersonText);
   document.getElementById('check').addEventListener('click', () => {
     const text = pasteBox.value;
     if (text.length === 0) {

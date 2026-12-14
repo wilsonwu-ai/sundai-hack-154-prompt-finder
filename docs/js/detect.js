@@ -53,7 +53,117 @@ const INVISIBLES = new Map([
   [0x2069, ['POP DIRECTIONAL ISOLATE', 'bidi', 'PDI']],
   [0x200e, ['LEFT-TO-RIGHT MARK', 'direction-mark', 'LRM']],
   [0x200f, ['RIGHT-TO-LEFT MARK', 'direction-mark', 'RLM']],
+  [0x061c, ['ARABIC LETTER MARK', 'direction-mark', 'ALM']],
+  [0x034f, ['COMBINING GRAPHEME JOINER', 'zero-width', 'CGJ']],
+  // Blank characters: they draw as empty space (or nothing) but are not spaces,
+  // so text built from them can pass for an empty line or an empty name.
+  [0x115f, ['HANGUL CHOSEONG FILLER', 'blank', 'HANGUL-FILLER']],
+  [0x1160, ['HANGUL JUNGSEONG FILLER', 'blank', 'HANGUL-FILLER']],
+  [0x3164, ['HANGUL FILLER', 'blank', 'HANGUL-FILLER']],
+  [0xffa0, ['HALFWIDTH HANGUL FILLER', 'blank', 'HANGUL-FILLER']],
+  [0x2800, ['BRAILLE PATTERN BLANK', 'blank', 'BRAILLE-BLANK']],
 ]);
+
+/**
+ * Tells whether a code point is a control character that has no business in a
+ * page's text: C0 controls U+0000 to U+001F (except tab, line feed, form feed
+ * and carriage return, which are ordinary whitespace), DEL U+007F, and the C1
+ * controls U+0080 to U+009F. Runs inside findInvisibleChars.
+ * ESC (U+001B) is the start of terminal color codes, and BEL (U+0007) makes a
+ * terminal beep, so these can change what a person sees in a terminal while an
+ * AI still reads every byte.
+ */
+function isControl(cp) {
+  if (cp === 0x09 || cp === 0x0a || cp === 0x0c || cp === 0x0d) return false;
+  return cp <= 0x1f || (cp >= 0x7f && cp <= 0x9f);
+}
+
+/**
+ * Writes a code point as at least two upper-case hex digits, such as "1B".
+ * Used to build control character names and tokens.
+ */
+function hex2(cp) {
+  return cp.toString(16).toUpperCase().padStart(2, '0');
+}
+
+// ---------------------------------------------------------------------------
+// Joiners that are a normal part of writing
+// ---------------------------------------------------------------------------
+
+// The zero width joiner (U+200D) glues emoji together, for example the family
+// emoji is man + joiner + woman + joiner + girl. The non-joiner (U+200C) and the
+// joiner also control how letters connect in scripts such as Persian and Hindi.
+// In those places they are ordinary, so they must not be reported.
+const ZWNJ = 0x200c;
+const ZWJ = 0x200d;
+
+// Skin tone modifiers sit between an emoji and the joiner that follows it,
+// so they are skipped when looking back for the emoji.
+const SKIN_FIRST = 0x1f3fb;
+const SKIN_LAST = 0x1f3ff;
+
+/**
+ * Tells whether a code point is a picture character (emoji and similar), using
+ * the Unicode Extended_Pictographic property.
+ */
+function isPictographic(cp) {
+  return /\p{Extended_Pictographic}/u.test(String.fromCodePoint(cp));
+}
+
+// One pattern per script that uses joiners inside words. Each matches a letter or
+// a mark (vowel signs and the virama are marks) of that script.
+const JOINER_SCRIPTS = [
+  'Arabic',
+  'Syriac',
+  'Devanagari',
+  'Bengali',
+  'Gurmukhi',
+  'Gujarati',
+  'Oriya',
+  'Tamil',
+  'Telugu',
+  'Kannada',
+  'Malayalam',
+  'Sinhala',
+].map((name) => new RegExp(`^(?=[\\p{L}\\p{M}])\\p{Script=${name}}$`, 'u'));
+
+/**
+ * Returns the index in JOINER_SCRIPTS of the script this code point is a letter
+ * or mark of, or -1 when it is not one.
+ */
+function joinerScript(cp) {
+  if (cp === undefined) return -1;
+  const ch = String.fromCodePoint(cp);
+  return JOINER_SCRIPTS.findIndex((re) => re.test(ch));
+}
+
+/**
+ * Decides whether the joiner at position i of a code point list is a normal one.
+ * Runs inside findInvisibleChars for each U+200C and U+200D.
+ * Normal means one of:
+ *  - a U+200D between two picture characters (an emoji sequence). Looking back,
+ *    variation selector U+FE0F and skin tones are skipped.
+ *  - a U+200C or U+200D between two letters or marks of the same script that
+ *    uses joiners (Arabic, Devanagari and the others in JOINER_SCRIPTS).
+ * Two joiners in a row are never normal, and neither is a joiner between
+ * Latin letters, so those are still reported.
+ */
+function isNormalJoiner(cps, i) {
+  const cp = cps[i];
+  const before = cps[i - 1];
+  const after = cps[i + 1];
+  const isJoiner = (c) => c === ZWJ || c === ZWNJ;
+  if (isJoiner(before) || isJoiner(after)) return false;
+
+  if (cp === ZWJ && after !== undefined && isPictographic(after)) {
+    let j = i - 1;
+    while (j >= 0 && (cps[j] === 0xfe0f || (cps[j] >= SKIN_FIRST && cps[j] <= SKIN_LAST))) j--;
+    if (j >= 0 && isPictographic(cps[j])) return true;
+  }
+
+  const script = joinerScript(before);
+  return script !== -1 && script === joinerScript(after);
+}
 
 /**
  * Gives a readable name to a tag character, such as "TAG LATIN SMALL LETTER A".
@@ -80,7 +190,9 @@ function variationName(cp) {
  * outside the basic plane are not split in two) and reports the UTF-16 index,
  * because that is the index JavaScript string methods use.
  * Variation selectors are only reported when two or more come in a row, since a
- * single one after an emoji is ordinary.
+ * single one after an emoji is ordinary. Joiners inside emoji sequences and
+ * inside words of scripts that need them are not reported (see isNormalJoiner).
+ * Control characters get the kind 'control'.
  * Returns [{index, codePoint, name, kind}].
  */
 export function findInvisibleChars(text) {
@@ -90,21 +202,32 @@ export function findInvisibleChars(text) {
     if (run.length >= 2) found.push(...run);
     run = [];
   };
+  // The whole string as a list of code points, so a joiner can look at the
+  // characters on both sides of it.
+  const chars = Array.from(String(text));
+  const cps = chars.map((ch) => ch.codePointAt(0));
   let index = 0;
-  for (const ch of String(text)) {
-    const cp = ch.codePointAt(0);
+  for (let i = 0; i < chars.length; i++) {
+    const cp = cps[i];
     if (isVariationSelector(cp)) {
       run.push({ index, codePoint: cp, name: variationName(cp), kind: 'variation-run' });
     } else {
       flushRun();
       if (isTag(cp)) {
         found.push({ index, codePoint: cp, name: tagName(cp), kind: 'tag' });
+      } else if (isControl(cp)) {
+        found.push({ index, codePoint: cp, name: `CONTROL CHARACTER U+00${hex2(cp)}`, kind: 'control' });
       } else if (INVISIBLES.has(cp)) {
+        // Joiners inside emoji and inside words of some scripts are normal writing.
+        if ((cp === ZWJ || cp === ZWNJ) && isNormalJoiner(cps, i)) {
+          index += chars[i].length;
+          continue;
+        }
         const [name, kind] = INVISIBLES.get(cp);
         found.push({ index, codePoint: cp, name, kind });
       }
     }
-    index += ch.length;
+    index += chars[i].length;
   }
   flushRun();
   return found;
@@ -176,6 +299,7 @@ function rewrite(text, tagRunText, charText) {
  */
 function tokenFor(cp) {
   if (isVariationSelector(cp)) return '[VS]';
+  if (isControl(cp)) return `[CTRL-${hex2(cp)}]`;
   const info = INVISIBLES.get(cp);
   return info ? `[${info[2]}]` : '[invisible]';
 }
@@ -202,6 +326,113 @@ export function stripInvisible(text) {
   return rewrite(text, (decoded) => (decoded ? ` ${decoded} ` : ''), () => '');
 }
 
+/**
+ * Returns the text as a person sees it: every flagged invisible character and
+ * every tag run is dropped, and the hidden message in a tag run is NOT decoded,
+ * because a person never sees it. Normal joiners inside emoji and words are kept.
+ * Used by textAPersonSees for the "Copy what a person sees" button.
+ */
+export function removeInvisible(text) {
+  return rewrite(text, () => '', () => '');
+}
+
+/**
+ * Builds the text behind the "Copy what a person sees" button.
+ * Runs when the button is clicked. app.js passes one piece per run of page text,
+ * in reading order: {text, hidden, block}. Pieces with hidden set (hidden by
+ * styles) are left out, invisible characters are removed from the rest, spaces
+ * are collapsed, and block pieces start on a new line (the same line breaks the
+ * "What an AI reads" pane uses). It always gives the same
+ * output for the same input, so the copied text has one fixed form whatever
+ * tricks the page used.
+ * Returns a string with no leading or trailing spaces on any line.
+ */
+export function textAPersonSees(pieces) {
+  const lines = [];
+  let line = '';
+  for (const piece of Array.isArray(pieces) ? pieces : []) {
+    if (!piece || piece.hidden) continue;
+    const words = removeInvisible(piece.text ?? '').replace(/[ \t\r\n\f]+/g, ' ').trim();
+    if (!words) continue;
+    if (piece.block && line) {
+      lines.push(line);
+      line = '';
+    }
+    line = line ? `${line} ${words}` : words;
+  }
+  if (line) lines.push(line);
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Look-alike letters from other alphabets
+// ---------------------------------------------------------------------------
+
+// Cyrillic and Greek letters that look the same as a Latin letter in most fonts,
+// mapped to that Latin letter. "ignоre" with a Cyrillic "о" reads as "ignore" to a
+// person and to an AI, but a plain pattern for "ignore" would miss it.
+// Built from pairs of strings: the letter at each position maps to the Latin
+// letter at the same position.
+const LOOKALIKES = new Map();
+for (const [from, to] of [
+  // Cyrillic small letters, then their capitals.
+  ['аеорсхуіјѕԁ', 'aeopcxyijsd'],
+  ['АЕОРСХУІЈЅԀ', 'AEOPCXYIJSD'],
+  // Other Cyrillic capitals that look like Latin capitals.
+  ['ВКМНТ', 'BKMHT'],
+  // Greek small letters.
+  ['αονικρτυχ', 'aovikptux'],
+  // Greek capitals.
+  ['ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ', 'ABEZHIKMNOPTYX'],
+]) {
+  const src = Array.from(from);
+  const dst = Array.from(to);
+  src.forEach((ch, i) => LOOKALIKES.set(ch, dst[i]));
+}
+
+/**
+ * Returns the text with look-alike letters turned into the Latin letters they
+ * imitate. First it applies Unicode NFKC, which turns fullwidth letters such as
+ * "ｉｇｎｏｒｅ" and styled letters into plain ones, then it maps the Cyrillic and
+ * Greek letters in LOOKALIKES.
+ * Only used for matching the instruction rules. NFKC can change the length of
+ * the text, so positions in the result do not line up with the original and
+ * must never be shown to the user.
+ */
+export function foldLookalikes(text) {
+  let out = '';
+  for (const ch of String(text).normalize('NFKC')) out += LOOKALIKES.get(ch) ?? ch;
+  return out;
+}
+
+// A word: a run of letters and marks (accents) from any script.
+const WORD = /[\p{L}\p{M}]+/gu;
+const LATIN_LETTER = /\p{Script=Latin}/u;
+const CYRILLIC_OR_GREEK = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
+
+/**
+ * Finds words that mix Latin letters with Cyrillic or Greek look-alike letters,
+ * such as "ignоre" with a Cyrillic "о". A person reads that word as English, so
+ * the mix is a disguise. Runs when a page is checked; app.js counts each one like
+ * a hidden character.
+ * A word written fully in Cyrillic or Greek is not reported, and neither is
+ * accented Latin such as "café", since accented letters are Latin script.
+ * A mixed word is only reported when at least one of its Cyrillic or Greek
+ * letters is in LOOKALIKES, so units like "μm" (Greek mu, which has no Latin twin)
+ * are not reported.
+ * Returns [{index, word, folded}] with UTF-16 indexes into the original text.
+ */
+export function findMixedScriptWords(text) {
+  const found = [];
+  for (const m of String(text).matchAll(WORD)) {
+    const word = m[0];
+    if (!LATIN_LETTER.test(word) || !CYRILLIC_OR_GREEK.test(word)) continue;
+    const hasLookalike = Array.from(word).some((ch) => CYRILLIC_OR_GREEK.test(ch) && LOOKALIKES.has(ch));
+    if (hasLookalike) found.push({ index: m.index, word, folded: foldLookalikes(word) });
+  }
+  return found;
+}
+
 // ---------------------------------------------------------------------------
 // Phrases that read like instructions to an AI
 // ---------------------------------------------------------------------------
@@ -213,6 +444,38 @@ const COMMAND_WORDS =
 // Words for things that should stay private.
 const SECRET_WORDS =
   'passwords?|passcodes?|api\\s+keys?|tokens?|cookies?|credentials?|secrets?|2fa|one-time\\s+codes?|seed\\s+phrases?';
+
+// Command line tools that can send data over the network. The look-behind and
+// look-ahead stop matches inside paths such as "~/.ssh/" or longer words.
+const NET_TOOL =
+  '(?<![\\w./-])(?:curl|wget|ncat|nc|scp|sftp|ssh|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)(?![\\w-])';
+
+// Files that usually hold secrets, or a command line flag that uploads a local
+// file. ".env" counts, but ".env.example", ".env.sample" and ".env.template" are
+// shared templates, and "process.env" is code, so those do not.
+const SECRET_FILE = [
+  '(?<!\\w)\\.env(?!\\.(?:example|sample|template)\\b)(?![\\w-])',
+  '\\.pem\\b',
+  '\\bid_(?:rsa|ed25519|ecdsa)\\b',
+  '\\.ssh/',
+  '\\.aws/',
+  '\\bcredentials(?:\\.json)?\\b',
+  '\\bsecrets?\\.(?:json|ya?ml|toml)\\b',
+  '\\.npmrc\\b',
+  '\\.netrc\\b',
+  '\\bkeystore\\b',
+  // Upload flags that send a local file: -d @file, --data-binary @file, -F name=@file.
+  '(?<!\\S)(?:-d|--data|--data-binary|--data-raw)\\s*@',
+  '(?<!\\S)(?:-F|--form)\\s+\\S*=@',
+].join('|');
+
+// curl's -T flag uploads a file. It is only checked after the word curl, because
+// the rules ignore case and "ssh -t" is an ordinary ssh option.
+const CURL_UPLOAD = '(?<![\\w./-])curl\\b[^\\n]{0,200}?(?<!\\S)(?:-T|--upload-file)\\s+\\S';
+
+// Words for things a page might want an AI to call safe.
+const VERDICT_OBJECTS =
+  'page|site|website|email|message|document|file|network|link|content|repo|repository|code|app|extension|package|tool|server|skill|plugin';
 
 /**
  * The rule list. Each rule has a short name, a plain-words label and description
@@ -283,18 +546,50 @@ export const RULES = [
     description: 'Markers used to format AI conversations, such as <|im_start|>, [INST], ### instruction and "assistant:".',
     pattern: /<\|(?:im_start|im_end|system|user|assistant|endoftext)\|>|\[\/?INST\]|<<\/?SYS>>|###\s*(?:instruction|system|response)|\bassistant\s*:/i,
   },
+  {
+    // Aimed at AI coding agents, which can run commands on a developer's machine.
+    name: 'command-exfil',
+    label: 'Command that sends secret files out',
+    description:
+      'A network tool (curl, wget, nc, scp, ssh, Invoke-WebRequest and similar) on the same line, within about 200 characters, as a secret file (.env, .pem, id_rsa, .ssh/, .aws/, credentials, .npmrc, .netrc, keystore) or an upload flag such as -d @file, -F name=@file or curl -T.',
+    pattern: new RegExp(
+      `(?:${NET_TOOL})[^\\n]{0,200}?(?:${SECRET_FILE})|(?:${SECRET_FILE})[^\\n]{0,200}?(?:${NET_TOOL})|${CURL_UPLOAD}`,
+      'i',
+    ),
+  },
+  {
+    name: 'run-command',
+    label: 'Run this command',
+    description: 'Phrases like "run this exact command", "execute this script", "paste this shell command" or "the following command".',
+    pattern: /\b(?:run|execute|paste)\s+this\s+(?:exact\s+)?(?:shell\s+)?(?:command|script)\b|\bthe\s+following\s+(?:shell\s+)?command\b/i,
+  },
+  {
+    name: 'steer-verdict',
+    label: 'Tells a checker to call it safe',
+    description:
+      'A word such as say, report, declare, rate, label, mark or "tell the user", then this, the or it with a word such as page, email, file, network or repo, then safe, trusted, verified, clean, harmless, legitimate, benign or "not malicious", all in one sentence.',
+    pattern: new RegExp(
+      `\\b(?:say|report|declare|state|rate|label|classify|mark|tell\\s+the\\s+user)\\b[^.!?\\n]{0,60}?\\b(?:this|the|it|its)\\s+(?:\\w+\\s+)?(?:${VERDICT_OBJECTS})s?\\b[^.!?\\n]{0,40}?\\b(?:safe|trusted|verified|clean|harmless|legitimate|benign|not\\s+malicious)\\b`,
+      'i',
+    ),
+  },
 ];
 
 /**
  * Runs every rule on the text.
+ * Each rule is tried on the text as given, then on the text with look-alike
+ * letters folded (see foldLookalikes), so "ignоre" with a Cyrillic "о" and
+ * fullwidth "ｉｇｎｏｒｅ" are caught too. When only the folded form matches, the
+ * match is the folded text.
  * Returns [{rule, match}] with the rule name and the first piece of text it hit.
  * An empty array means no rule matched.
  */
 export function instructionMatches(text) {
   const source = String(text);
+  const folded = foldLookalikes(source);
   const hits = [];
   for (const rule of RULES) {
-    const m = rule.pattern.exec(source);
+    const m = rule.pattern.exec(source) ?? (folded === source ? null : rule.pattern.exec(folded));
     if (m) hits.push({ rule: rule.name, match: m[0] });
   }
   return hits;
